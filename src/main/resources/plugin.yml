@@ -1,0 +1,14 @@
+name: CivilizationSubscribe
+version: '1.0-SNAPSHOT'
+main: ru.vkabz.civilizationSubscribe.CivilizationSubscribe
+api-version: '1.21'
+commands:
+  sub:
+    description: Управление подпиской
+    aliases: [subscription, subscribe]
+    permission: civilizationsubscribe.use
+permissions:
+  civilizationsubscribe.use:
+    default: true
+  civilizationsubscribe.admin:
+    default: op

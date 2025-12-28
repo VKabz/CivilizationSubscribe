@@ -19,15 +19,5 @@ public interface MessagesConfig {
     @ConfDefault.DefaultString("&cТолько игроки могут использовать эту команду.")
     String playerOnly();
 
-    @ConfKey("subscribed")
-    @ConfDefault.DefaultString("&aПодписка оформлена до %date%. План: %plan%")
-    String subscribed();
 
-    @ConfKey("already-active")
-    @ConfDefault.DefaultString("&eУ вас уже есть активная подписка до %date%")
-    String alreadyActive();
-
-    @ConfKey("cancelled")
-    @ConfDefault.DefaultString("&aПодписка отменена.")
-    String cancelled();
 }

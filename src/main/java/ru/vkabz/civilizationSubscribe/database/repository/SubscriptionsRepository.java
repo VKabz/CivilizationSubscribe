@@ -7,28 +7,41 @@ import ru.vkabz.civilizationSubscribe.database.entity.Subscription;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.Timestamp;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Базовый пример репозитория для таблицы subscriptions.
+ * Репозиторий для работы с таблицей subscriptions.
  */
 public class SubscriptionsRepository {
     private final Database db;
     private final AsyncExecutor async;
+    private final String table;
 
     public SubscriptionsRepository(Database db, AsyncExecutor async) {
         this.db = db;
         this.async = async;
+        this.table = db.getSubscriptionsTable();
     }
 
+    /**
+     * Находит активную подписку игрока.
+     * Подписка считается активной если:
+     * 1. status = 'active' ИЛИ status начинается с 'pending_' (в ожидании первого платежа)
+     * 2. nextChargeAt больше текущего времени (следующее списание в будущем)
+     */
     public CompletableFuture<Optional<Subscription>> findActive(String playerUuid, long now) {
         return async.supplyAsync(() -> {
-            String sql = "SELECT * FROM subscriptions WHERE player_uuid = ? AND expires_at > ? ORDER BY expires_at DESC LIMIT 1";
-            try (PreparedStatement stmt = db.getConnection().prepareStatement(sql)) {
+            String sql = "SELECT * FROM " + table +
+                " WHERE userUuid = ? " +
+                " AND (status = 'active' OR status LIKE 'pending_%')" +
+                " AND nextChargeAt > ?" +
+                " ORDER BY nextChargeAt DESC LIMIT 1";
+            try (var conn = db.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
                 stmt.setString(1, playerUuid);
-                stmt.setLong(2, now);
+                stmt.setTimestamp(2, new Timestamp(now));
                 try (ResultSet rs = stmt.executeQuery()) {
                     if (rs.next()) return Optional.of(map(rs));
                 }
@@ -39,39 +52,26 @@ public class SubscriptionsRepository {
         });
     }
 
-    public CompletableFuture<Integer> save(Subscription sub) {
-        return async.supplyAsync(() -> {
-            try (PreparedStatement stmt = db.getConnection().prepareStatement(
-                "INSERT INTO subscriptions (player_uuid, plan, started_at, expires_at, auto_renew, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                Statement.RETURN_GENERATED_KEYS)) {
-                stmt.setString(1, sub.getPlayerUuid());
-                stmt.setString(2, sub.getPlan());
-                stmt.setLong(3, sub.getStartedAt());
-                stmt.setLong(4, sub.getExpiresAt());
-                stmt.setBoolean(5, sub.isAutoRenew());
-                stmt.setLong(6, sub.getCreatedAt());
-                stmt.setLong(7, sub.getUpdatedAt());
-                stmt.executeUpdate();
-                try (ResultSet keys = stmt.getGeneratedKeys()) {
-                    if (keys.next()) return keys.getInt(1);
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            return null;
-        });
-    }
-
     private Subscription map(ResultSet rs) throws SQLException {
         Subscription sub = new Subscription();
-        sub.setId(rs.getInt("id"));
-        sub.setPlayerUuid(rs.getString("player_uuid"));
-        sub.setPlan(rs.getString("plan"));
-        sub.setStartedAt(rs.getLong("started_at"));
-        sub.setExpiresAt(rs.getLong("expires_at"));
-        sub.setAutoRenew(rs.getBoolean("auto_renew"));
-        sub.setCreatedAt(rs.getLong("created_at"));
-        sub.setUpdatedAt(rs.getLong("updated_at"));
+        sub.setId(rs.getString("id"));
+        sub.setUserUuid(rs.getString("userUuid"));
+        sub.setNickname(rs.getString("nickname"));
+        sub.setProductId(rs.getString("productId"));
+        sub.setAmount(rs.getDouble("amount"));
+        sub.setInterval(rs.getString("interval"));
+        sub.setIntervalCount(rs.getInt("intervalCount"));
+        sub.setCpSubscriptionId(rs.getString("cpSubscriptionId"));
+        sub.setCpAccountId(rs.getString("cpAccountId"));
+        sub.setCpRebillId(rs.getString("cpRebillId"));
+        sub.setNextChargeAt(rs.getTimestamp("nextChargeAt"));
+        sub.setLastChargeAt(rs.getTimestamp("lastChargeAt"));
+        sub.setAttemptsInRow(rs.getInt("attemptsInRow"));
+        sub.setStatus(rs.getString("status"));
+        sub.setLastError(rs.getString("lastError"));
+        sub.setCreatedAt(rs.getTimestamp("createdAt"));
+        sub.setUpdatedAt(rs.getTimestamp("updatedAt"));
+        sub.setEmail(rs.getString("email"));
         return sub;
     }
 }

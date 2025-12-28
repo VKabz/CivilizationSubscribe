@@ -4,16 +4,28 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.sql.Timestamp;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class Subscription {
-    private Integer id;
-    private String playerUuid;
-    private String plan;
-    private long startedAt;
-    private long expiresAt;
-    private boolean autoRenew;
-    private long createdAt;
-    private long updatedAt;
+    private String id;
+    private String userUuid;
+    private String nickname;
+    private String productId;
+    private Double amount;
+    private String interval;
+    private Integer intervalCount;
+    private String cpSubscriptionId;
+    private String cpAccountId;
+    private String cpRebillId;
+    private Timestamp nextChargeAt;
+    private Timestamp lastChargeAt;
+    private Integer attemptsInRow;
+    private String status;
+    private String lastError;
+    private Timestamp createdAt;
+    private Timestamp updatedAt;
+    private String email;
 }

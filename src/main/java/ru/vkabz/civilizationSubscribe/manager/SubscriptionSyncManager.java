@@ -35,6 +35,37 @@ public class SubscriptionSyncManager implements Listener {
     }
 
     /**
+     * Синхронизирует подписку игрока с группой LuckPerms.
+     * Обновляет кэш и группу. Выполняется асинхронно.
+     *
+     * @param playerUuid UUID игрока
+     */
+    public void syncPlayer(@NotNull UUID playerUuid) {
+        String playerUuidStr = playerUuid.toString();
+        long now = System.currentTimeMillis();
+
+        // Асинхронно получаем подписку и обновляем кэш + группу
+        plugin.getDatabase()
+            .getSubscriptionsRepository()
+            .findActive(playerUuidStr, now)
+            .thenAccept(subscriptionOpt -> {
+                // Обновляем кэш
+                if (subscriptionOpt.isPresent()) {
+                    plugin.getCacheManager().updateCache(playerUuid, subscriptionOpt.get());
+                } else {
+                    plugin.getCacheManager().invalidate(playerUuid);
+                }
+
+                // Обновляем группу
+                updatePlayerGroup(playerUuid, subscriptionOpt.isPresent());
+            })
+            .exceptionally(ex -> {
+                plugin.getLogger().warning("Ошибка синхронизации подписки игрока " + playerUuid + ": " + ex.getMessage());
+                return null;
+            });
+    }
+
+    /**
      * Запускает автоматическую синхронизацию если включена в конфиге
      */
     public void startAutoSync() {
@@ -77,38 +108,18 @@ public class SubscriptionSyncManager implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerJoin(PlayerJoinEvent event) {
+        UUID playerUuid = event.getPlayer().getUniqueId();
+
         if (!config.syncOnJoin()) {
+            // Если синхронизация отключена, только загружаем кэш
+            plugin.getCacheManager().loadSubscription(playerUuid);
             return;
         }
 
-        // Небольшая задержка перед синхронизацией (1 секунда)
+        // Небольшая задержка перед синхронизацией (обновит и кэш, и группу)
         Bukkit.getScheduler().runTaskLaterAsynchronously(plugin, () -> {
-            syncPlayer(event.getPlayer().getUniqueId());
+            syncPlayer(playerUuid);
         }, 20L);
-    }
-
-    /**
-     * Синхронизирует подписку игрока с группой LuckPerms.
-     * Выполняется асинхронно.
-     *
-     * @param playerUuid UUID игрока
-     */
-    public void syncPlayer(@NotNull UUID playerUuid) {
-        String playerUuidStr = playerUuid.toString();
-        long now = System.currentTimeMillis();
-
-        // Асинхронно получаем активную подписку
-        plugin.getDatabase()
-            .getSubscriptionsRepository()
-            .findActive(playerUuidStr, now)
-            .thenAccept(subscriptionOpt -> {
-                // Асинхронно обновляем группу
-                updatePlayerGroup(playerUuid, subscriptionOpt.isPresent());
-            })
-            .exceptionally(ex -> {
-                plugin.getLogger().warning("Ошибка синхронизации подписки игрока " + playerUuid + ": " + ex.getMessage());
-                return null;
-            });
     }
 
     /**

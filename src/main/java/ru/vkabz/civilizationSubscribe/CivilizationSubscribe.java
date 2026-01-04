@@ -10,6 +10,7 @@ import ru.vkabz.civilizationSubscribe.config.PluginConfig;
 import ru.vkabz.civilizationSubscribe.database.Database;
 import ru.vkabz.civilizationSubscribe.manager.ConfigManager;
 import ru.vkabz.civilizationSubscribe.manager.DebugManager;
+import ru.vkabz.civilizationSubscribe.manager.SubscriptionCacheManager;
 import ru.vkabz.civilizationSubscribe.manager.SubscriptionSyncManager;
 import ru.vkabz.civilizationSubscribe.placeholder.SubscriptionPlaceholders;
 
@@ -25,6 +26,8 @@ public final class CivilizationSubscribe extends JavaPlugin {
     private DebugManager debugManager;
     @Getter
     private LuckPerms luckPerms;
+    @Getter
+    private SubscriptionCacheManager cacheManager;
     private SubscriptionSyncManager syncManager;
 
     @Override
@@ -49,17 +52,18 @@ public final class CivilizationSubscribe extends JavaPlugin {
         try {
             this.database = new Database(this, configManager.getConfig().database());
             this.database.connect();
+            this.cacheManager = new SubscriptionCacheManager(this);
         } catch (Exception e) {
             getLogger().log(Level.SEVERE, "Не удалось подключиться к базе", e);
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
 
-        SubscriptionCommand subCommand = new SubscriptionCommand(this);
-        if (getCommand("sub") != null) {
-            getCommand("sub").setExecutor(subCommand);
-            getCommand("sub").setTabCompleter(subCommand);
-        }
+//        SubscriptionCommand subCommand = new SubscriptionCommand(this);
+//        if (getCommand("sub") != null) {
+//            getCommand("sub").setExecutor(subCommand);
+//            getCommand("sub").setTabCompleter(subCommand);
+//        }
 
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new SubscriptionPlaceholders(this).register();

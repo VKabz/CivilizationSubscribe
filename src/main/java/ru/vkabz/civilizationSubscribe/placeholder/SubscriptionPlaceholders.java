@@ -10,10 +10,11 @@ import ru.vkabz.civilizationSubscribe.database.entity.Subscription;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.Optional;
 
 /**
  * PlaceholderAPI интеграция для отображения информации о подписках игроков.
+ *
+ * Использует кэш для мгновенного доступа без блокировки главного потока.
  *
  * Поддерживаемые плейсхолдеры:
  * - %civilizationsubscribe_badge% - значок (звездочка для активных подписок)
@@ -55,41 +56,24 @@ public class SubscriptionPlaceholders extends PlaceholderExpansion {
             return null;
         }
 
-        String playerUuid = player.getUniqueId().toString();
-        long now = System.currentTimeMillis();
-
-        // Синхронно получаем активную подписку
-        Optional<Subscription> activeSub = getActiveSubscription(playerUuid, now);
+        // Читаем из кэша - мгновенно, без блокировки главного потока!
+        Subscription subscription = plugin.getCacheManager().getCached(player.getUniqueId());
 
         return switch (params.toLowerCase()) {
-            case "badge" -> activeSub.isPresent()
+            case "badge" -> subscription != null
                 ? config.badgeActive()
                 : config.badgeInactive();
 
-            case "status" -> activeSub.isPresent()
+            case "status" -> subscription != null
                 ? config.statusActive()
                 : config.statusInactive();
 
-            case "expires" -> activeSub.map(sub -> formatDate(sub.getNextChargeAt()))
-                .orElse(config.noSubscriptionPlaceholder());
+            case "expires" -> subscription != null
+                ? formatDate(subscription.getNextChargeAt())
+                : config.noSubscriptionPlaceholder();
 
             default -> null;
         };
-    }
-
-    /**
-     * Синхронно получает активную подписку игрока
-     */
-    private Optional<Subscription> getActiveSubscription(String playerUuid, long now) {
-        try {
-            return plugin.getDatabase()
-                .getSubscriptionsRepository()
-                .findActive(playerUuid, now)
-                .get(); // Синхронное ожидание
-        } catch (Exception e) {
-            plugin.getLogger().warning("Ошибка при получении подписки для плейсхолдера: " + e.getMessage());
-            return Optional.empty();
-        }
     }
 
     /**

@@ -28,20 +28,24 @@ public class SubscriptionsRepository {
     /**
      * Находит активную подписку игрока.
      * Подписка считается активной если:
-     * 1. status = 'active' ИЛИ status начинается с 'pending_' (в ожидании первого платежа)
-     * 2. nextChargeAt больше текущего времени (следующее списание в будущем)
+     * 1. (status = 'active' ИЛИ status начинается с 'pending_') И nextChargeAt > now
+     * 2. ИЛИ (status = 'canceled' ИЛИ 'expired') И expiresAt > now
+     *    (подписка отменена, но оплаченный период еще действует)
      */
     public CompletableFuture<Optional<Subscription>> findActive(String playerUuid, long now) {
         return async.supplyAsync(() -> {
             String sql = "SELECT * FROM " + table +
                 " WHERE userUuid = ? " +
-                " AND (status = 'active' OR status LIKE 'pending_%')" +
-                " AND nextChargeAt > ?" +
-                " ORDER BY nextChargeAt DESC LIMIT 1";
+                " AND (" +
+                "   ((status = 'active' OR status LIKE 'pending_%') AND nextChargeAt > ?)" +
+                "   OR ((status = 'canceled' OR status = 'expired') AND expiresAt > ?)" +
+                " )" +
+                " ORDER BY COALESCE(expiresAt, nextChargeAt) DESC LIMIT 1";
             try (var conn = db.getConnection();
                  PreparedStatement stmt = conn.prepareStatement(sql)) {
                 stmt.setString(1, playerUuid);
                 stmt.setTimestamp(2, new Timestamp(now));
+                stmt.setTimestamp(3, new Timestamp(now));
                 try (ResultSet rs = stmt.executeQuery()) {
                     if (rs.next()) return Optional.of(map(rs));
                 }
@@ -66,6 +70,7 @@ public class SubscriptionsRepository {
         sub.setCpRebillId(rs.getString("cpRebillId"));
         sub.setNextChargeAt(rs.getTimestamp("nextChargeAt"));
         sub.setLastChargeAt(rs.getTimestamp("lastChargeAt"));
+        sub.setExpiresAt(rs.getTimestamp("expiresAt"));
         sub.setAttemptsInRow(rs.getInt("attemptsInRow"));
         sub.setStatus(rs.getString("status"));
         sub.setLastError(rs.getString("lastError"));

@@ -22,6 +22,7 @@ public class Subscription {
     private String cpRebillId;
     private Timestamp nextChargeAt;
     private Timestamp lastChargeAt;
+    private Timestamp expiresAt;
     private Integer attemptsInRow;
     private String status;
     private String lastError;

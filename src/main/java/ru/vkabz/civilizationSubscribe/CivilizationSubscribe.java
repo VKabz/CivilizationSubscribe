@@ -28,6 +28,7 @@ public final class CivilizationSubscribe extends JavaPlugin {
     private LuckPerms luckPerms;
     @Getter
     private SubscriptionCacheManager cacheManager;
+    @Getter
     private SubscriptionSyncManager syncManager;
 
     @Override
@@ -59,11 +60,11 @@ public final class CivilizationSubscribe extends JavaPlugin {
             return;
         }
 
-//        SubscriptionCommand subCommand = new SubscriptionCommand(this);
-//        if (getCommand("sub") != null) {
-//            getCommand("sub").setExecutor(subCommand);
-//            getCommand("sub").setTabCompleter(subCommand);
-//        }
+        SubscriptionCommand subCommand = new SubscriptionCommand(this);
+        if (getCommand("subadmin") != null) {
+            getCommand("subadmin").setExecutor(subCommand);
+            getCommand("subadmin").setTabCompleter(subCommand);
+        }
 
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new SubscriptionPlaceholders(this).register();

@@ -5,12 +5,5 @@ api-version: '1.21'
 depend: [LuckPerms]
 softdepend: [PlaceholderAPI]
 commands:
-  sub:
+  subadmin:
     description: Управление подпиской
-    aliases: [subscription, subscribe]
-    permission: civilizationsubscribe.use
-permissions:
-  civilizationsubscribe.use:
-    default: true
-  civilizationsubscribe.admin:
-    default: op

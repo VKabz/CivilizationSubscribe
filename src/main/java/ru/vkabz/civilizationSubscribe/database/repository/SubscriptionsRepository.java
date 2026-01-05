@@ -28,18 +28,39 @@ public class SubscriptionsRepository {
     /**
      * Находит активную подписку игрока.
      * Подписка считается активной если:
-     * 1. (status = 'active' ИЛИ status начинается с 'pending_') И nextChargeAt > now
-     * 2. ИЛИ (status = 'canceled' ИЛИ 'expired') И expiresAt > now
-     *    (подписка отменена, но оплаченный период еще действует)
+     * 1. status НЕ 'canceled'
+     * 2. ИЛИ expiresAt > now (еще не истекла)
      */
     public CompletableFuture<Optional<Subscription>> findActive(String playerUuid, long now) {
         return async.supplyAsync(() -> {
             String sql = "SELECT * FROM " + table +
                 " WHERE userUuid = ? " +
-                " AND (" +
-                "   ((status = 'active' OR status LIKE 'pending_%') AND nextChargeAt > ?)" +
-                "   OR ((status = 'canceled' OR status = 'expired') AND expiresAt > ?)" +
-                " )" +
+                " AND (status != 'canceled' OR expiresAt > ?)" +
+                " ORDER BY COALESCE(expiresAt, nextChargeAt) DESC LIMIT 1";
+            try (var conn = db.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setString(1, playerUuid);
+                stmt.setTimestamp(2, new Timestamp(now));
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) return Optional.of(map(rs));
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            return Optional.empty();
+        });
+    }
+
+    /**
+     * Находит подписку со статусом 'active' или 'pending_*' (автоплатежная подписка).
+     * Используется для проверки перед выдачей новой подписки администратором.
+     */
+    public CompletableFuture<Optional<Subscription>> findActiveRecurring(String playerUuid, long now) {
+        return async.supplyAsync(() -> {
+            String sql = "SELECT * FROM " + table +
+                " WHERE userUuid = ? " +
+                " AND (status = 'active' OR status LIKE 'pending_%')" +
+                " AND (nextChargeAt > ? OR expiresAt > ?)" +
                 " ORDER BY COALESCE(expiresAt, nextChargeAt) DESC LIMIT 1";
             try (var conn = db.getConnection();
                  PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -53,6 +74,64 @@ public class SubscriptionsRepository {
                 e.printStackTrace();
             }
             return Optional.empty();
+        });
+    }
+
+    /**
+     * Находит подписку игрока по UUID (любую, не только активную).
+     */
+    public CompletableFuture<Optional<Subscription>> findByUserUuid(String playerUuid) {
+        return async.supplyAsync(() -> {
+            String sql = "SELECT * FROM " + table + " WHERE userUuid = ? LIMIT 1";
+            try (var conn = db.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setString(1, playerUuid);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) return Optional.of(map(rs));
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            return Optional.empty();
+        });
+    }
+
+    /**
+     * Создает новую ручную подписку со статусом 'canceled'.
+     */
+    public CompletableFuture<Boolean> createManualSubscription(String playerUuid, String nickname, Timestamp expiresAt) {
+        return async.supplyAsync(() -> {
+            String sql = "INSERT INTO " + table + " (id, userUuid, nickname, productId, amount, email, status, expiresAt, createdAt, updatedAt) " +
+                        "VALUES (?, ?, ?, 'subscription', 200.00, '', 'canceled', ?, NOW(), NOW())";
+            try (var conn = db.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setString(1, java.util.UUID.randomUUID().toString());
+                stmt.setString(2, playerUuid);
+                stmt.setString(3, nickname);
+                stmt.setTimestamp(4, expiresAt);
+                return stmt.executeUpdate() > 0;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return false;
+            }
+        });
+    }
+
+    /**
+     * Обновляет дату окончания подписки.
+     */
+    public CompletableFuture<Boolean> updateExpiresAt(String subscriptionId, Timestamp newExpiresAt) {
+        return async.supplyAsync(() -> {
+            String sql = "UPDATE " + table + " SET expiresAt = ?, updatedAt = NOW() WHERE id = ?";
+            try (var conn = db.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setTimestamp(1, newExpiresAt);
+                stmt.setString(2, subscriptionId);
+                return stmt.executeUpdate() > 0;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return false;
+            }
         });
     }
 

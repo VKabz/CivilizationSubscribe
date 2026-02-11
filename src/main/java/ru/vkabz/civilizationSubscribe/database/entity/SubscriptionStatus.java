@@ -57,6 +57,6 @@ public enum SubscriptionStatus {
      * Проверяет, является ли подписка активной
      */
     public boolean isActive() {
-        return this == PENDING_FIRST || this == ACTIVE;
+        return this == ACTIVE;
     }
 }

@@ -28,14 +28,14 @@ public class SubscriptionsRepository {
     /**
      * Находит активную подписку игрока.
      * Подписка считается активной если:
-     * 1. status НЕ 'canceled'
-     * 2. ИЛИ expiresAt > now (еще не истекла)
+     * 1. status = 'active'
+     * 2. ИЛИ expiresAt > now (оплаченный период еще не истек)
      */
     public CompletableFuture<Optional<Subscription>> findActive(String playerUuid, long now) {
         return async.supplyAsync(() -> {
             String sql = "SELECT * FROM " + table +
                 " WHERE userUuid = ? " +
-                " AND (status != 'canceled' OR expiresAt > ?)" +
+                " AND (status = 'active' OR expiresAt > ?)" +
                 " ORDER BY COALESCE(expiresAt, nextChargeAt) DESC LIMIT 1";
             try (var conn = db.getConnection();
                  PreparedStatement stmt = conn.prepareStatement(sql)) {

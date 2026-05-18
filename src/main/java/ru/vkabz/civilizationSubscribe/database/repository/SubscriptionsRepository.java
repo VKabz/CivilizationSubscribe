@@ -28,14 +28,16 @@ public class SubscriptionsRepository {
     /**
      * Находит активную подписку игрока.
      * Подписка считается активной если:
-     * 1. status = 'active'
-     * 2. ИЛИ expiresAt > now (оплаченный период еще не истек)
+     * 1. expiresAt задан И expiresAt > now (оплаченный период действует, независимо от статуса)
+     * 2. ИЛИ expiresAt не задан И status = 'active' (рекуррентная подписка без истечения)
+     *
+     * Логика соответствует NestJS: приоритет у expiresAt.
      */
     public CompletableFuture<Optional<Subscription>> findActive(String playerUuid, long now) {
         return async.supplyAsync(() -> {
             String sql = "SELECT * FROM " + table +
                 " WHERE userUuid = ? " +
-                " AND (status = 'active' OR expiresAt > ?)" +
+                " AND ((expiresAt IS NOT NULL AND expiresAt > ?) OR (expiresAt IS NULL AND status = 'active'))" +
                 " ORDER BY COALESCE(expiresAt, nextChargeAt) DESC LIMIT 1";
             try (var conn = db.getConnection();
                  PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -82,7 +84,7 @@ public class SubscriptionsRepository {
      */
     public CompletableFuture<Optional<Subscription>> findByUserUuid(String playerUuid) {
         return async.supplyAsync(() -> {
-            String sql = "SELECT * FROM " + table + " WHERE userUuid = ? LIMIT 1";
+            String sql = "SELECT * FROM " + table + " WHERE userUuid = ? ORDER BY createdAt DESC LIMIT 1";
             try (var conn = db.getConnection();
                  PreparedStatement stmt = conn.prepareStatement(sql)) {
                 stmt.setString(1, playerUuid);
@@ -93,6 +95,31 @@ public class SubscriptionsRepository {
                 e.printStackTrace();
             }
             return Optional.empty();
+        });
+    }
+
+    /**
+     * Атомарно отмечает успешное получение награды.
+     * Обновление выполнится только если от прошлого получения прошло не меньше cooldownDays.
+     */
+    public CompletableFuture<Boolean> tryMarkRewardClaimed(String subscriptionId, Timestamp claimAt, int cooldownDays) {
+        return async.supplyAsync(() -> {
+            String sql = "UPDATE " + table +
+                " SET lastRewardClaimAt = ?, updatedAt = NOW() " +
+                " WHERE id = ? " +
+                " AND (lastRewardClaimAt IS NULL OR TIMESTAMPDIFF(DAY, lastRewardClaimAt, ?) >= ?)";
+
+            try (var conn = db.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setTimestamp(1, claimAt);
+                stmt.setString(2, subscriptionId);
+                stmt.setTimestamp(3, claimAt);
+                stmt.setInt(4, cooldownDays);
+                return stmt.executeUpdate() > 0;
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return false;
+            }
         });
     }
 
@@ -150,6 +177,9 @@ public class SubscriptionsRepository {
         sub.setNextChargeAt(rs.getTimestamp("nextChargeAt"));
         sub.setLastChargeAt(rs.getTimestamp("lastChargeAt"));
         sub.setExpiresAt(rs.getTimestamp("expiresAt"));
+        sub.setContinuousActiveSince(rs.getTimestamp("continuousActiveSince"));
+        sub.setLastRewardClaimAt(rs.getTimestamp("lastRewardClaimAt"));
+        sub.setSubscriptionCanceledAt(rs.getTimestamp("subscriptionCanceledAt"));
         sub.setAttemptsInRow(rs.getInt("attemptsInRow"));
         sub.setStatus(rs.getString("status"));
         sub.setLastError(rs.getString("lastError"));

@@ -35,4 +35,24 @@ public interface  PlaceholdersConfig {
     @ConfComments("Значение для даты когда подписки нет")
     @ConfDefault.DefaultString("__")
     String noSubscriptionPlaceholder();
+
+    @ConfKey("no-timeout-placeholder")
+    @ConfComments("Значение плейсхолдера таймаута, когда ожидания нет")
+    @ConfDefault.DefaultString("отсутствует")
+    String noTimeoutPlaceholder();
+
+    @ConfKey("reward-timeout-format")
+    @ConfComments("Формат вывода таймаута. Доступны {days}, {hours}, {minutes}")
+    @ConfDefault.DefaultString("{days} д. {hours} ч. {minutes} м.")
+    String rewardTimeoutFormat();
+
+    @ConfKey("reward-tomorrow-offset-days")
+    @ConfComments("Смещение (в днях) для прогноза награды на завтра")
+    @ConfDefault.DefaultInteger(1)
+    int rewardTomorrowOffsetDays();
+
+    @ConfKey("reward-in-days-offset")
+    @ConfComments("Смещение (в днях) для плейсхолдера награды через N дней")
+    @ConfDefault.DefaultInteger(15)
+    int rewardInDaysOffset();
 }

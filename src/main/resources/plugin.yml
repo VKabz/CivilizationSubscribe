@@ -7,3 +7,6 @@ softdepend: [PlaceholderAPI]
 commands:
   subadmin:
     description: Управление подпиской
+  subreward:
+    description: Получить награду за непрерывную подписку
+    usage: /subreward

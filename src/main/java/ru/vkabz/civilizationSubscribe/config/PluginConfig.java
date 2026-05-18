@@ -41,4 +41,9 @@ public interface PluginConfig {
     @ConfComments("Синхронизация подписок с группами LuckPerms")
     @SubSection
     SyncConfig sync();
+
+    @ConfKey("slots")
+    @ConfComments("Ограничение слотов с приоритетным входом для подписчиков")
+    @SubSection
+    SlotsConfig slots();
 }

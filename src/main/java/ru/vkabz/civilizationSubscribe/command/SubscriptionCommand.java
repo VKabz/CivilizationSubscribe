@@ -60,12 +60,11 @@ public class SubscriptionCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        // Получение игрока
-        OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
-        if (!target.hasPlayedBefore() && !target.isOnline()) {
-            sender.sendMessage(color(messages.playerNotFound()));
-            return;
-        }
+        // Не дёргаем hasPlayedBefore() — он синхронно грузит NBT с диска (фриз main треда
+        // 100-2000мс на серверах с 15k+ playerdata). Если онлайн — берём напрямую,
+        // иначе доверяем admin что ник верный (Bukkit.getOfflinePlayer не блокирует, только обёртку создаёт).
+        org.bukkit.entity.Player online = Bukkit.getPlayerExact(args[1]);
+        OfflinePlayer target = online != null ? online : Bukkit.getOfflinePlayer(args[1]);
 
         // Парсинг количества месяцев
         int months;

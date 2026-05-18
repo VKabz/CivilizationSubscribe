@@ -6,10 +6,14 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import ru.vkabz.civilizationSubscribe.CivilizationSubscribe;
 import ru.vkabz.civilizationSubscribe.config.PlaceholdersConfig;
+import ru.vkabz.civilizationSubscribe.config.SubscriptionConfig;
 import ru.vkabz.civilizationSubscribe.database.entity.Subscription;
+import ru.vkabz.civilizationSubscribe.util.SubscriptionRewardUtil;
 
+import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.concurrent.TimeUnit;
 
 /**
  * PlaceholderAPI интеграция для отображения информации о подписках игроков.
@@ -19,7 +23,12 @@ import java.util.Date;
  * Поддерживаемые плейсхолдеры:
  * - %civilizationsubscribe_badge% - значок (звездочка для активных подписок)
  * - %civilizationsubscribe_status% - статус подписки (Активна/Отсутствует)
- * - %civilizationsubscribe_expires% - дата окончания подписки или "__"
+ * - %civilizationsubscribe_expires% - дата окончания оплаченного периода или "__"
+ * - %civilizationsubscribe_continuous_days% - дни непрерывной активной подписки
+ * - %civilizationsubscribe_reward_now% - награда, если забрать сейчас
+ * - %civilizationsubscribe_reward_tomorrow% - прогноз награды на завтра
+ * - %civilizationsubscribe_reward_in_15_days% - прогноз награды через N дней (из конфига)
+ * - %civilizationsubscribe_reward_timeout% - оставшийся таймаут в днях или "отсутствует"
  */
 public class SubscriptionPlaceholders extends PlaceholderExpansion {
     private final CivilizationSubscribe plugin;
@@ -69,11 +78,86 @@ public class SubscriptionPlaceholders extends PlaceholderExpansion {
                 : config.statusInactive();
 
             case "expires" -> subscription != null
-                ? formatDate(subscription.getNextChargeAt())
+                ? formatDate(subscription.getExpiresAt())
                 : config.noSubscriptionPlaceholder();
+
+            case "continuous_days" -> subscription != null
+                ? String.valueOf(SubscriptionRewardUtil.continuousDays(subscription, System.currentTimeMillis()))
+                : config.noSubscriptionPlaceholder();
+
+            case "reward_now", "reward_claim_now" -> formatRewardAmount(subscription, 0);
+
+            case "reward_tomorrow" -> formatRewardAmount(subscription, Math.max(0, config.rewardTomorrowOffsetDays()));
+
+            case "reward_in_15_days", "reward_in_days" -> formatRewardAmount(subscription, Math.max(0, config.rewardInDaysOffset()));
+
+            case "reward_timeout", "reward_cooldown" -> formatRewardTimeout(subscription);
 
             default -> null;
         };
+    }
+
+    @NotNull
+    private String formatRewardAmount(@Nullable Subscription subscription, int offsetDays) {
+        if (subscription == null) {
+            return config.noSubscriptionPlaceholder();
+        }
+
+        long now = System.currentTimeMillis();
+        long days = SubscriptionRewardUtil.continuousDaysWithOffset(
+            subscription.getContinuousActiveSince(),
+            now,
+            offsetDays
+        );
+        SubscriptionConfig subscriptionConfig = plugin.getPluginConfig().subscription();
+        double amount = SubscriptionRewardUtil.calculateRewardAmount(
+            subscriptionConfig,
+            days,
+            msg -> plugin.getLogger().warning(msg)
+        );
+        return SubscriptionRewardUtil.formatAmount(amount);
+    }
+
+    @NotNull
+    private String formatRewardTimeout(@Nullable Subscription subscription) {
+        if (subscription == null) {
+            return config.noTimeoutPlaceholder();
+        }
+
+        int cooldownDays = Math.max(1, plugin.getPluginConfig().subscription().rewardCooldownDays());
+        Long millisLeft = calculateMillisLeft(subscription.getLastRewardClaimAt(), System.currentTimeMillis(), cooldownDays);
+        if (millisLeft == null || millisLeft <= 0L) {
+            return config.noTimeoutPlaceholder();
+        }
+
+        return formatDuration(millisLeft);
+    }
+
+    private Long calculateMillisLeft(@Nullable Timestamp lastClaimAt, long nowMillis, int cooldownDays) {
+        if (lastClaimAt == null) {
+            return null;
+        }
+
+        long nextClaimMillis = lastClaimAt.getTime() + TimeUnit.DAYS.toMillis(cooldownDays);
+        if (nextClaimMillis <= nowMillis) {
+            return 0L;
+        }
+
+        return nextClaimMillis - nowMillis;
+    }
+
+    @NotNull
+    private String formatDuration(long millisLeft) {
+        long totalMinutes = (millisLeft + TimeUnit.MINUTES.toMillis(1) - 1) / TimeUnit.MINUTES.toMillis(1);
+
+        long days = totalMinutes / (24 * 60);
+        long hours = (totalMinutes % (24 * 60)) / 60;
+        long minutes = totalMinutes % 60;
+
+        return config.rewardTimeoutFormat()
+            .replace("{days}", String.valueOf(days))
+            .replace("{hours}", String.valueOf(hours))
+            .replace("{minutes}", String.valueOf(minutes));
     }
 
     /**

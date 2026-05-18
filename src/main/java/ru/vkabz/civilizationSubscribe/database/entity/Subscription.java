@@ -23,6 +23,9 @@ public class Subscription {
     private Timestamp nextChargeAt;
     private Timestamp lastChargeAt;
     private Timestamp expiresAt;
+    private Timestamp continuousActiveSince;
+    private Timestamp lastRewardClaimAt;
+    private Timestamp subscriptionCanceledAt;
     private Integer attemptsInRow;
     private String status;
     private String lastError;

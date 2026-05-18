@@ -6,8 +6,10 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 import ru.vkabz.civilizationSubscribe.command.SubscriptionCommand;
+import ru.vkabz.civilizationSubscribe.command.SubscriptionRewardCommand;
 import ru.vkabz.civilizationSubscribe.config.PluginConfig;
 import ru.vkabz.civilizationSubscribe.database.Database;
+import ru.vkabz.civilizationSubscribe.listener.SlotReservationListener;
 import ru.vkabz.civilizationSubscribe.manager.ConfigManager;
 import ru.vkabz.civilizationSubscribe.manager.DebugManager;
 import ru.vkabz.civilizationSubscribe.manager.SubscriptionCacheManager;
@@ -66,6 +68,11 @@ public final class CivilizationSubscribe extends JavaPlugin {
             getCommand("subadmin").setTabCompleter(subCommand);
         }
 
+        SubscriptionRewardCommand rewardCommand = new SubscriptionRewardCommand(this);
+        if (getCommand("subreward") != null) {
+            getCommand("subreward").setExecutor(rewardCommand);
+        }
+
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new SubscriptionPlaceholders(this).register();
             getLogger().info("PlaceholderAPI интеграция включена");
@@ -77,6 +84,12 @@ public final class CivilizationSubscribe extends JavaPlugin {
         getServer().getPluginManager().registerEvents(syncManager, this);
         syncManager.startAutoSync();
         getLogger().info("Синхронизация подписок с LuckPerms включена");
+
+        if (configManager.getConfig().slots().enabled()) {
+            getServer().getPluginManager().registerEvents(new SlotReservationListener(this), this);
+            getLogger().info("Резервирование слотов для подписчиков включено (макс. обычных: "
+                + configManager.getConfig().slots().maxRegularSlots() + ")");
+        }
 
         getLogger().info("CivilizationSubscribe включен");
     }

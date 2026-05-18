@@ -47,4 +47,33 @@ public interface MessagesConfig {
     @ConfDefault.DefaultString("&cОшибка при выдаче подписки. Проверьте консоль.")
     String grantError();
 
+    @ConfKey("reward-disabled")
+    @ConfDefault.DefaultString("&cПолучение награды временно отключено.")
+    String rewardDisabled();
+
+    @ConfKey("reward-no-subscription")
+    @ConfDefault.DefaultString("&cНаграда доступна только при активной подписке.")
+    String rewardNoSubscription();
+
+    @ConfKey("reward-cooldown")
+    @ConfDefault.DefaultString("&eНаграду можно получить позже. Осталось дней: &6{days_left}")
+    String rewardCooldown();
+
+    @ConfKey("reward-command-error")
+    @ConfDefault.DefaultString("&cНе удалось выдать награду. Попробуйте позже.")
+    String rewardCommandError();
+
+    @ConfKey("reward-success")
+    @ConfDefault.DefaultString("&aВы получили награду: &6{amount}&a. Непрерывная подписка: &e{days} дн.")
+    String rewardSuccess();
+
+    @ConfKey("server-full-kick")
+    @ConfComments({
+        "Сообщение при попытке зайти, когда обычные слоты заполнены.",
+        "Доступные плейсхолдеры: {online}, {max}.",
+        "Используйте \\n для перевода строки."
+    })
+    @ConfDefault.DefaultString("<gradient:#FF5555:#FFAA00><bold>⚠ Сервер переполнен ⚠</bold></gradient>\\n\\n<gray>Сейчас онлайн: <yellow>{online}</yellow> / <yellow>{max}</yellow> обычных слотов</gray>\\n\\n<green>✦ Игроки с <gold><bold>подпиской</bold></gold> заходят без ограничений ✦</green>\\n<aqua>https://gamai.ru/subscribe</aqua>\\n\\n<gray>Или подождите, пока кто-то выйдет.</gray>")
+    String serverFullKick();
+
 }

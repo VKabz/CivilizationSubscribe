@@ -30,12 +30,12 @@ public interface SubscriptionConfig {
 
     @ConfKey("reward-tiers")
     @ConfComments("Пороги награды в формате minDays:amount, например 30:150")
-    @ConfDefault.DefaultStrings({"15:100", "30:150", "60:250", "90:400"})
+    @ConfDefault.DefaultStrings({"<#FFD24A>◆</#FFD24A> <#FFEDB8>15:100.", "<#FFD24A>◆</#FFD24A> <#FFEDB8>30:150.", "<#FFD24A>◆</#FFD24A> <#FFEDB8>60:250.", "<#FFD24A>◆</#FFD24A> <#FFEDB8>90:400."})
     List<String> rewardTiers();
 
     @ConfKey("reward-dispatch-commands")
     @ConfComments("Консольные команды выдачи награды. Доступны плейсхолдеры: {player}, {uuid}, {amount}, {days}")
-    @ConfDefault.DefaultStrings({"money add {player} {amount}"})
+    @ConfDefault.DefaultStrings({"<#FFD24A>◆</#FFD24A> <#FFEDB8>money add {player} {amount}."})
     List<String> rewardDispatchCommands();
 
 }

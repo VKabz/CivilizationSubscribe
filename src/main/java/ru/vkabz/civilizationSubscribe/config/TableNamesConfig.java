@@ -8,11 +8,11 @@ public interface TableNamesConfig {
 
     @ConfKey("subscriptions")
     @ConfComments("Таблица с подписками")
-    @ConfDefault.DefaultString("subscriptions")
+    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>subscriptions.")
     String subscriptions();
 
     @ConfKey("subscription-payments")
     @ConfComments("Таблица с историей платежей подписок")
-    @ConfDefault.DefaultString("subscription_payments")
+    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>subscription_payments.")
     String subscriptionPayments();
 }

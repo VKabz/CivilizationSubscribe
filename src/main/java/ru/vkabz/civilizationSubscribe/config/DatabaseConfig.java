@@ -9,7 +9,7 @@ public interface DatabaseConfig {
 
     @ConfKey("host")
     @ConfComments("Хост внешней MySQL")
-    @ConfDefault.DefaultString("localhost")
+    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>localhost.")
     String host();
 
     @ConfKey("port")
@@ -19,22 +19,22 @@ public interface DatabaseConfig {
 
     @ConfKey("database")
     @ConfComments("Имя базы данных")
-    @ConfDefault.DefaultString("civilization_subscribe")
+    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>civilization_subscribe.")
     String database();
 
     @ConfKey("username")
     @ConfComments("Пользователь MySQL")
-    @ConfDefault.DefaultString("user")
+    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>user.")
     String username();
 
     @ConfKey("password")
     @ConfComments("Пароль MySQL")
-    @ConfDefault.DefaultString("password")
+    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>password.")
     String password();
 
     @ConfKey("params")
     @ConfComments("Дополнительные параметры JDBC (строка после имени базы)")
-    @ConfDefault.DefaultString("?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8")
+    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>?useSSL=false<#4FD1A5>llowPublicKeyRetrieval=true&serverTimezone=UTC<#FF6B6B>haracterEncoding=utf8.")
     String params();
 
     @ConfKey("pool")

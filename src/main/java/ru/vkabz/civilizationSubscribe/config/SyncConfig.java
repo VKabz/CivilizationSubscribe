@@ -23,6 +23,6 @@ public interface SyncConfig {
 
     @ConfKey("subscription-group")
     @ConfComments("Группа LuckPerms которая выдается игрокам с активной подпиской")
-    @ConfDefault.DefaultString("vip")
+    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>vip.")
     String subscriptionGroup();
 }

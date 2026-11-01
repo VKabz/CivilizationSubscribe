@@ -195,7 +195,7 @@ public class SubscriptionRewardCommand implements CommandExecutor {
     }
 
     private String color(@NotNull String message) {
-        return ColorUtil.colorizeToString(plugin.getPluginConfig().messages().prefix() + " " + message);
+        return ColorUtil.colorizeToString(message);
     }
 
     private Throwable unwrap(Throwable throwable) {

@@ -16,7 +16,8 @@ public class ColorUtil {
     private static final LegacyComponentSerializer LEGACY_SERIALIZER = LegacyComponentSerializer.legacySection();
 
     private static final Pattern HEX_PATTERN_AMPERSAND = Pattern.compile("&#([A-Fa-f0-9]{6})");
-    private static final Pattern HEX_PATTERN_HASH = Pattern.compile("#([A-Fa-f0-9]{6})");
+    /** Голый #hex; {@code <#hex>}, {@code </#hex>} и {@code <gradient:#a:#b>} — уже теги MiniMessage. */
+    private static final Pattern HEX_PATTERN_HASH = Pattern.compile("(?<![<:/])#([A-Fa-f0-9]{6})");
 
     public static String applyPlaceholders(@NotNull String text, Map<String, String> placeholders) {
         if (placeholders == null || placeholders.isEmpty()) {
@@ -57,12 +58,7 @@ public class ColorUtil {
         matcher = HEX_PATTERN_HASH.matcher(text);
         result = new StringBuilder();
         while (matcher.find()) {
-            String hexCode = matcher.group(1);
-            if (!text.substring(Math.max(0, matcher.start() - 1), matcher.start()).equals("<")) {
-                matcher.appendReplacement(result, "<#" + hexCode + ">");
-            } else {
-                matcher.appendReplacement(result, matcher.group(0));
-            }
+            matcher.appendReplacement(result, "<#" + matcher.group(1) + ">");
         }
         matcher.appendTail(result);
 

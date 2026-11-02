@@ -86,6 +86,7 @@
                             <goal>copy-resources</goal>
                         </goals>
                         <configuration>
+                            <skip>true</skip>
                             <outputDirectory>/Users/vkabz/Work/GamePlugins/Servers/docker-server/minecraft-data/plugins</outputDirectory>
                             <resources>
                                 <resource>

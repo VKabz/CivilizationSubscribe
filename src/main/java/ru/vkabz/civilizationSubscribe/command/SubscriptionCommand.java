@@ -30,7 +30,7 @@ public class SubscriptionCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (args.length == 0) {
-            sender.sendMessage(color("<#FFD24A>◆</#FFD24A> <#FFEDB8>Использование: <click:run_command:'/subadmin'><hover:show_text:'<#FFEDB8>Нажмите, чтобы открыть'><#70D6FF><u>/subadmin</u></#70D6FF></hover></click> grant <игрок> <месяцы>"));
+            sender.sendMessage(color("<#FFD24A>◆</#FFD24A> <#FFEDB8>Использование: <click:run_command:'/subadmin'><hover:show_text:'<#FFEDB8>Нажмите, чтобы открыть'><u><#70D6FF>/subadmin</#70D6FF></u></hover></click> grant <игрок> <месяцы>"));
             return true;
         }
 
@@ -41,7 +41,7 @@ public class SubscriptionCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        sender.sendMessage(color("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Неизвестная команда. Используйте: <click:run_command:'/subadmin'><hover:show_text:'<#FFEDB8>Нажмите, чтобы открыть'><#70D6FF><u>/subadmin</u></#70D6FF></hover></click> grant <игрок> <месяцы>"));
+        sender.sendMessage(color("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Неизвестная команда. Используйте: <click:run_command:'/subadmin'><hover:show_text:'<#FFEDB8>Нажмите, чтобы открыть'><u><#70D6FF>/subadmin</#70D6FF></u></hover></click> grant <игрок> <месяцы>"));
         return true;
     }
 

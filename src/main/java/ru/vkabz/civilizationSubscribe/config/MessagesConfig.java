@@ -20,7 +20,7 @@ public interface MessagesConfig {
     String playerOnly();
 
     @ConfKey("grant-usage")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Использование: <click:run_command:'/subadmin'><hover:show_text:'<#FFEDB8>Нажмите, чтобы открыть'><#70D6FF><u>/subadmin</u></#70D6FF></hover></click> grant <игрок> <месяцы>")
+    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Использование: <click:run_command:'/subadmin'><hover:show_text:'<#FFEDB8>Нажмите, чтобы открыть'><u><#70D6FF>/subadmin</#70D6FF></u></hover></click> grant <игрок> <месяцы>")
     String grantUsage();
 
     @ConfKey("player-not-found")
@@ -32,15 +32,15 @@ public interface MessagesConfig {
     String invalidMonths();
 
     @ConfKey("already-has-active")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>У игрока <#FF8A7A>{player} <#FF8A7A>уже есть активная подписка.")
+    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>У игрока <#FF8A7A>{player} уже есть активная подписка.</#FF8A7A>")
     String alreadyHasActive();
 
     @ConfKey("grant-success")
-    @ConfDefault.DefaultString("<#4FD1A5>✔</#4FD1A5> <#D2F7E8>Игроку <#4FD1A5>{player} <#4FD1A5>выдана подписка на <#4FD1A5>{months} <#4FD1A5>мес. До: <#4FD1A5>{expires}.")
+    @ConfDefault.DefaultString("<#4FD1A5>✔</#4FD1A5> <#D2F7E8>Игроку <#4FD1A5>{player} выдана подписка на {months} мес. До: {expires}.</#4FD1A5>")
     String grantSuccess();
 
     @ConfKey("grant-extended")
-    @ConfDefault.DefaultString("<#4FD1A5>✔</#4FD1A5> <#D2F7E8>Подписка игрока <#4FD1A5>{player} <#4FD1A5>продлена на <#4FD1A5>{months} <#4FD1A5>мес. До: <#4FD1A5>{expires}.")
+    @ConfDefault.DefaultString("<#4FD1A5>✔</#4FD1A5> <#D2F7E8>Подписка игрока <#4FD1A5>{player} продлена на {months} мес. До: {expires}.</#4FD1A5>")
     String grantExtended();
 
     @ConfKey("grant-error")
@@ -56,7 +56,7 @@ public interface MessagesConfig {
     String rewardNoSubscription();
 
     @ConfKey("reward-cooldown")
-    @ConfDefault.DefaultString("<#FFD24A>⌚</#FFD24A> <#FFEDB8>Награду можно получить позже. Осталось дней: <#FFD24A>{days_left}.")
+    @ConfDefault.DefaultString("<#FFD24A>⌚</#FFD24A> <#FFEDB8>Награду можно получить позже. Осталось дней: <#FFD24A>{days_left}.</#FFD24A>")
     String rewardCooldown();
 
     @ConfKey("reward-command-error")
@@ -64,7 +64,7 @@ public interface MessagesConfig {
     String rewardCommandError();
 
     @ConfKey("reward-success")
-    @ConfDefault.DefaultString("<#4FD1A5>✔</#4FD1A5> <#D2F7E8>Вы получили награду: <#4FD1A5>{amount}<#4FD1A5>. Непрерывная подписка: <#4FD1A5>{days} дн.")
+    @ConfDefault.DefaultString("<#4FD1A5>✔</#4FD1A5> <#D2F7E8>Вы получили награду: <#4FD1A5>{amount}. Непрерывная подписка: {days} дн.</#4FD1A5>")
     String rewardSuccess();
 
     @ConfKey("server-full-kick")

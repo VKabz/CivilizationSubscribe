@@ -8,7 +8,7 @@ public interface  PlaceholdersConfig {
 
     @ConfKey("badge-active")
     @ConfComments("Значок для игрока с активной подпиской")
-    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>⭐.")
+    @ConfDefault.DefaultString("⭐")
     String badgeActive();
 
     @ConfKey("badge-inactive")
@@ -18,32 +18,32 @@ public interface  PlaceholdersConfig {
 
     @ConfKey("status-active")
     @ConfComments("Текст статуса при активной подписке")
-    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>Активна.")
+    @ConfDefault.DefaultString("Активна")
     String statusActive();
 
     @ConfKey("status-inactive")
     @ConfComments("Текст статуса при отсутствии подписки")
-    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>Отсутствует.")
+    @ConfDefault.DefaultString("Отсутствует")
     String statusInactive();
 
     @ConfKey("date-format")
     @ConfComments("Формат даты окончания подписки (Java SimpleDateFormat)")
-    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>dd.MM.yyyy HH:mm.")
+    @ConfDefault.DefaultString("dd.MM.yyyy HH:mm")
     String dateFormat();
 
     @ConfKey("no-subscription-placeholder")
     @ConfComments("Значение для даты когда подписки нет")
-    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>__.")
+    @ConfDefault.DefaultString("__")
     String noSubscriptionPlaceholder();
 
     @ConfKey("no-timeout-placeholder")
     @ConfComments("Значение плейсхолдера таймаута, когда ожидания нет")
-    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>отсутствует.")
+    @ConfDefault.DefaultString("отсутствует")
     String noTimeoutPlaceholder();
 
     @ConfKey("reward-timeout-format")
     @ConfComments("Формат вывода таймаута. Доступны {days}, {hours}, {minutes}")
-    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>{days} д. {hours} ч. {minutes} м.")
+    @ConfDefault.DefaultString("{days} д. {hours} ч. {minutes} м.")
     String rewardTimeoutFormat();
 
     @ConfKey("reward-tomorrow-offset-days")

@@ -21,6 +21,6 @@ public interface SlotsConfig {
 
     @ConfKey("bypass-permission")
     @ConfComments("Право, позволяющее заходить в обход ограничения (для админов)")
-    @ConfDefault.DefaultString("<#FFD24A>◆</#FFD24A> <#FFEDB8>civilizationsubscribe.slots.bypass.")
+    @ConfDefault.DefaultString("civilizationsubscribe.slots.bypass")
     String bypassPermission();
 }

@@ -8,63 +8,63 @@ public interface MessagesConfig {
 
     @ConfKey("prefix")
     @ConfComments("Префикс для сообщений плагина")
-    @ConfDefault.DefaultString("")
+    @ConfDefault.DefaultString("&7[&aSubscribe&7]")
     String prefix();
 
     @ConfKey("no-permission")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>У вас нет прав.")
+    @ConfDefault.DefaultString("&cУ вас нет прав.")
     String noPermission();
 
     @ConfKey("player-only")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Только игроки могут использовать эту команду.")
+    @ConfDefault.DefaultString("&cТолько игроки могут использовать эту команду.")
     String playerOnly();
 
     @ConfKey("grant-usage")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Использование: <click:run_command:'/subadmin'><hover:show_text:'<#FFEDB8>Нажмите, чтобы открыть'><u><#70D6FF>/subadmin</#70D6FF></u></hover></click> grant <игрок> <месяцы>")
+    @ConfDefault.DefaultString("&cИспользование: /subadmin grant <игрок> <месяцы>")
     String grantUsage();
 
     @ConfKey("player-not-found")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Игрок не найден.")
+    @ConfDefault.DefaultString("&cИгрок не найден.")
     String playerNotFound();
 
     @ConfKey("invalid-months")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Неверное количество месяцев. Укажите число от 1 до 12.")
+    @ConfDefault.DefaultString("&cНеверное количество месяцев. Укажите число от 1 до 12.")
     String invalidMonths();
 
     @ConfKey("already-has-active")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>У игрока <#FF8A7A>{player} уже есть активная подписка.</#FF8A7A>")
+    @ConfDefault.DefaultString("&cУ игрока &e{player} &cуже есть активная подписка!")
     String alreadyHasActive();
 
     @ConfKey("grant-success")
-    @ConfDefault.DefaultString("<#4FD1A5>✔</#4FD1A5> <#D2F7E8>Игроку <#4FD1A5>{player} выдана подписка на {months} мес. До: {expires}.</#4FD1A5>")
+    @ConfDefault.DefaultString("&aИгроку &e{player} &aвыдана подписка на &e{months} &aмес. До: &e{expires}")
     String grantSuccess();
 
     @ConfKey("grant-extended")
-    @ConfDefault.DefaultString("<#4FD1A5>✔</#4FD1A5> <#D2F7E8>Подписка игрока <#4FD1A5>{player} продлена на {months} мес. До: {expires}.</#4FD1A5>")
+    @ConfDefault.DefaultString("&aПодписка игрока &e{player} &aпродлена на &e{months} &aмес. До: &e{expires}")
     String grantExtended();
 
     @ConfKey("grant-error")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Ошибка при выдаче подписки. Проверьте консоль.")
+    @ConfDefault.DefaultString("&cОшибка при выдаче подписки. Проверьте консоль.")
     String grantError();
 
     @ConfKey("reward-disabled")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Получение награды временно отключено.")
+    @ConfDefault.DefaultString("&cПолучение награды временно отключено.")
     String rewardDisabled();
 
     @ConfKey("reward-no-subscription")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Награда доступна только при активной подписке.")
+    @ConfDefault.DefaultString("&cНаграда доступна только при активной подписке.")
     String rewardNoSubscription();
 
     @ConfKey("reward-cooldown")
-    @ConfDefault.DefaultString("<#FFD24A>⌚</#FFD24A> <#FFEDB8>Награду можно получить позже. Осталось дней: <#FFD24A>{days_left}.</#FFD24A>")
+    @ConfDefault.DefaultString("&eНаграду можно получить позже. Осталось дней: &6{days_left}")
     String rewardCooldown();
 
     @ConfKey("reward-command-error")
-    @ConfDefault.DefaultString("<#FF6B6B>✖</#FF6B6B> <#FFD3CC>Не удалось выдать награду. Попробуйте позже.")
+    @ConfDefault.DefaultString("&cНе удалось выдать награду. Попробуйте позже.")
     String rewardCommandError();
 
     @ConfKey("reward-success")
-    @ConfDefault.DefaultString("<#4FD1A5>✔</#4FD1A5> <#D2F7E8>Вы получили награду: <#4FD1A5>{amount}. Непрерывная подписка: {days} дн.</#4FD1A5>")
+    @ConfDefault.DefaultString("&aВы получили награду: &6{amount}&a. Непрерывная подписка: &e{days} дн.")
     String rewardSuccess();
 
     @ConfKey("server-full-kick")

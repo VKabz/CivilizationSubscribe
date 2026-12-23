@@ -1,5 +1,6 @@
 package ru.vkabz.civilizationSubscribe.manager;
 
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.luckperms.api.LuckPerms;
 import net.luckperms.api.model.user.User;
 import net.luckperms.api.node.Node;
@@ -9,11 +10,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 import ru.vkabz.civilizationSubscribe.CivilizationSubscribe;
 import ru.vkabz.civilizationSubscribe.config.SyncConfig;
-import ru.vkabz.civilizationSubscribe.database.entity.Subscription;
+import ru.vkabz.civilizationSubscribe.util.Sched;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -26,7 +26,7 @@ public class SubscriptionSyncManager implements Listener {
     private final CivilizationSubscribe plugin;
     private final LuckPerms luckPerms;
     private final SyncConfig config;
-    private BukkitRunnable autoSyncTask;
+    private ScheduledTask autoSyncTask;
 
     public SubscriptionSyncManager(@NotNull CivilizationSubscribe plugin, @NotNull LuckPerms luckPerms) {
         this.plugin = plugin;
@@ -75,23 +75,14 @@ public class SubscriptionSyncManager implements Listener {
 
         long intervalTicks = config.autoSyncInterval() * 20L; // конвертируем секунды в тики
 
-        autoSyncTask = new BukkitRunnable() {
-            @Override
-            public void run() {
-                syncAllOnlinePlayers();
-            }
-        };
-
-        autoSyncTask.runTaskTimerAsynchronously(plugin, intervalTicks, intervalTicks);
+        autoSyncTask = Sched.asyncTimer(plugin, intervalTicks, intervalTicks, task -> syncAllOnlinePlayers());
     }
 
     /**
      * Останавливает автоматическую синхронизацию
      */
     public void stopAutoSync() {
-        if (autoSyncTask != null && !autoSyncTask.isCancelled()) {
-            autoSyncTask.cancel();
-        }
+        Sched.cancel(autoSyncTask);
     }
 
     /**
@@ -117,9 +108,7 @@ public class SubscriptionSyncManager implements Listener {
         }
 
         // Небольшая задержка перед синхронизацией (обновит и кэш, и группу)
-        Bukkit.getScheduler().runTaskLaterAsynchronously(plugin, () -> {
-            syncPlayer(playerUuid);
-        }, 20L);
+        Sched.asyncLater(plugin, 20L, () -> syncPlayer(playerUuid));
     }
 
     /**

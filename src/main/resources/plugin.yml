@@ -2,6 +2,7 @@ name: CivilizationSubscribe
 version: '1.0-SNAPSHOT'
 main: ru.vkabz.civilizationSubscribe.CivilizationSubscribe
 api-version: '1.21'
+folia-supported: true
 depend: [LuckPerms]
 softdepend: [PlaceholderAPI]
 commands:

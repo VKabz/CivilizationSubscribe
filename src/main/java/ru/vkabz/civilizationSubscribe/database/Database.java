@@ -22,6 +22,7 @@ public class Database {
     private final CivilizationSubscribe plugin;
     private final DatabaseConfig config;
     private final TableNamesConfig tables;
+    @Getter
     private final AsyncExecutor async;
 
     private HikariDataSource dataSource;
@@ -33,7 +34,7 @@ public class Database {
         this.plugin = plugin;
         this.config = config;
         this.tables = config.tables();
-        this.async = new AsyncExecutor(plugin);
+        this.async = new AsyncExecutor();
     }
 
     public void connect() throws SQLException {

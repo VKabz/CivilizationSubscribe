@@ -1,24 +1,28 @@
 package ru.vkabz.civilizationSubscribe.async;
 
-import org.bukkit.plugin.java.JavaPlugin;
-
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
- * Выполняет задачи в асинхронном потоке через Bukkit scheduler.
+ * Свой пул потоков для БД: не зависит от планировщика ядра, и при выключении плагина
+ * можно дождаться начатых операций.
  */
 public class AsyncExecutor implements Executor {
-    private final JavaPlugin plugin;
+    private static final int THREADS = 8;
 
-    public AsyncExecutor(JavaPlugin plugin) {
-        this.plugin = plugin;
-    }
+    private final ExecutorService pool = Executors.newFixedThreadPool(THREADS, task -> {
+        Thread thread = new Thread(task, "CivilizationSubscribe-DB");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     @Override
     public void execute(Runnable command) {
-        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, command);
+        pool.execute(command);
     }
 
     public <T> CompletableFuture<T> supplyAsync(Supplier<T> supplier) {
@@ -27,5 +31,16 @@ public class AsyncExecutor implements Executor {
 
     public CompletableFuture<Void> runAsync(Runnable runnable) {
         return CompletableFuture.runAsync(runnable, this);
+    }
+
+    /** Дожидается начатых операций. false — не успели за 10 секунд. */
+    public boolean close() {
+        pool.shutdown();
+        try {
+            return pool.awaitTermination(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 }

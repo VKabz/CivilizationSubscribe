@@ -2,6 +2,7 @@ package ru.vkabz.civilizationSubscribe.command;
 
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
+import org.bukkit.command.CommandException;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -11,6 +12,7 @@ import ru.vkabz.civilizationSubscribe.config.MessagesConfig;
 import ru.vkabz.civilizationSubscribe.config.SubscriptionConfig;
 import ru.vkabz.civilizationSubscribe.database.entity.Subscription;
 import ru.vkabz.civilizationSubscribe.util.ColorUtil;
+import ru.vkabz.civilizationSubscribe.util.Sched;
 import ru.vkabz.civilizationSubscribe.util.SubscriptionRewardUtil;
 
 import java.sql.Timestamp;
@@ -90,8 +92,12 @@ public class SubscriptionRewardCommand implements CommandExecutor {
                 }
 
                 Timestamp claimAt = new Timestamp(now);
+                Timestamp previousClaimAt = subscription.getLastRewardClaimAt();
+                Runnable revert = () -> plugin.getDatabase().getSubscriptionsRepository()
+                    .revertRewardClaim(subscription.getId(), previousClaimAt);
                 plugin.getDatabase().getSubscriptionsRepository()
-                    .tryMarkRewardClaimed(subscription.getId(), claimAt, cooldownDays)
+                    .tryMarkRewardClaimed(subscription.getId(), claimAt, cooldownDays,
+                        () -> plugin.getPendingRewards().put(subscription.getId(), revert))
                     .thenAccept(updated -> {
                         if (!updated) {
                             Long retryDaysLeft = calculateDaysLeft(subscription.getLastRewardClaimAt(), System.currentTimeMillis(), cooldownDays);
@@ -108,18 +114,7 @@ public class SubscriptionRewardCommand implements CommandExecutor {
                         subscription.setLastRewardClaimAt(claimAt);
                         plugin.getCacheManager().updateCache(player.getUniqueId(), subscription);
 
-                        String amountString = SubscriptionRewardUtil.formatAmount(rewardAmount);
-                        dispatchRewardCommands(player, rewardAmount, continuousDays);
-                        plugin.getLogger().info("[subreward] Награда выдана. player=" + playerUuid
-                            + ", subscriptionId=" + subscription.getId()
-                            + ", amount=" + amountString
-                            + ", continuousDays=" + continuousDays);
-                        sendSync(
-                            player,
-                            messages.rewardSuccess()
-                                .replace("{amount}", amountString)
-                                .replace("{days}", String.valueOf(continuousDays))
-                        );
+                        dispatchRewardCommands(player, subscription.getId(), rewardAmount, continuousDays);
                     })
                     .exceptionally(ex -> {
                         plugin.getLogger().log(
@@ -146,11 +141,22 @@ public class SubscriptionRewardCommand implements CommandExecutor {
         return true;
     }
 
-    private void dispatchRewardCommands(@NotNull Player player, double amount, long continuousDays) {
+    /**
+     * Команды от консоли — в глобальном регионе (на Leaf это основной поток).
+     * Отметка снимается, только если ни одна команда не нашлась, то есть ничего не выдано.
+     */
+    private void dispatchRewardCommands(@NotNull Player player, @NotNull String subscriptionId, double amount, long continuousDays) {
         String amountString = SubscriptionRewardUtil.formatAmount(amount);
         String uuid = player.getUniqueId().toString();
+        MessagesConfig messages = plugin.getPluginConfig().messages();
 
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        Sched.global(plugin, () -> {
+            Runnable revert = plugin.getPendingRewards().take(subscriptionId);
+            if (revert == null) {
+                return;
+            }
+
+            boolean executed = false;
             for (String template : plugin.getPluginConfig().subscription().rewardDispatchCommands()) {
                 if (template == null || template.isBlank()) {
                     continue;
@@ -166,12 +172,42 @@ public class SubscriptionRewardCommand implements CommandExecutor {
                     command = command.substring(1);
                 }
 
-                boolean ok = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
-                if (!ok) {
-                    plugin.getLogger().warning("[subreward] Команда выдачи вернула false: " + command);
+                try {
+                    if (Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command)) {
+                        executed = true;
+                    } else {
+                        plugin.getLogger().warning("[subreward] Команда выдачи вернула false: " + command);
+                    }
+                } catch (CommandException e) {
+                    // Команда могла успеть начислить, поэтому считаем её выполненной
+                    executed = true;
+                    plugin.getLogger().log(Level.SEVERE, "[subreward] Ошибка команды выдачи: " + command, e);
                 }
             }
+
+            if (!executed) {
+                revertClaim(player, revert);
+                player.sendMessage(color(messages.rewardCommandError()));
+                return;
+            }
+
+            plugin.getLogger().info("[subreward] Награда выдана. player=" + uuid
+                + ", subscriptionId=" + subscriptionId
+                + ", amount=" + amountString
+                + ", continuousDays=" + continuousDays);
+            player.sendMessage(color(messages.rewardSuccess()
+                .replace("{amount}", amountString)
+                .replace("{days}", String.valueOf(continuousDays))));
         });
+    }
+
+    private void revertClaim(@NotNull Player player, @NotNull Runnable revert) {
+        plugin.getDatabase().getAsync().runAsync(revert)
+            .thenRun(() -> plugin.getSyncManager().syncPlayer(player.getUniqueId()))
+            .exceptionally(ex -> {
+                plugin.getLogger().log(Level.SEVERE, "[subreward] Не удалось вернуть награду. player=" + player.getUniqueId(), ex);
+                return null;
+            });
     }
 
     private Long calculateDaysLeft(Timestamp lastClaimAt, long nowMillis, int cooldownDays) {
@@ -189,7 +225,7 @@ public class SubscriptionRewardCommand implements CommandExecutor {
     }
 
     private void sendSync(@NotNull CommandSender sender, @NotNull String message) {
-        Bukkit.getScheduler().runTask(plugin, () ->
+        Sched.global(plugin, () ->
             sender.sendMessage(color(message))
         );
     }

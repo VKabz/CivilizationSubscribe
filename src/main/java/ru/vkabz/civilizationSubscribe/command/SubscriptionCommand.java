@@ -10,18 +10,19 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import ru.vkabz.civilizationSubscribe.CivilizationSubscribe;
 import ru.vkabz.civilizationSubscribe.config.MessagesConfig;
-import ru.vkabz.civilizationSubscribe.database.entity.Subscription;
 import ru.vkabz.civilizationSubscribe.util.ColorUtil;
 
-import java.sql.Timestamp;
-import java.text.SimpleDateFormat;
-import java.util.*;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 public class SubscriptionCommand implements CommandExecutor, TabCompleter {
 
     private final CivilizationSubscribe plugin;
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy HH:mm");
+    private static final DateTimeFormatter DATE_FORMAT =
+        DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault());
 
     public SubscriptionCommand(CivilizationSubscribe plugin) {
         this.plugin = plugin;
@@ -60,90 +61,47 @@ public class SubscriptionCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        // Не дёргаем hasPlayedBefore() — он синхронно грузит NBT с диска (фриз main треда
-        // 100-2000мс на серверах с 15k+ playerdata). Если онлайн — берём напрямую,
-        // иначе доверяем admin что ник верный (Bukkit.getOfflinePlayer не блокирует, только обёртку создаёт).
-        org.bukkit.entity.Player online = Bukkit.getPlayerExact(args[1]);
-        OfflinePlayer target = online != null ? online : Bukkit.getOfflinePlayer(args[1]);
-
         // Парсинг количества месяцев
-        int months;
+        int parsedMonths;
         try {
-            months = Integer.parseInt(args[2]);
-            if (months < 1 || months > 12) {
-                sender.sendMessage(color(messages.invalidMonths()));
-                return;
-            }
+            parsedMonths = Integer.parseInt(args[2]);
         } catch (NumberFormatException e) {
+            parsedMonths = 0;
+        }
+        if (parsedMonths < 1 || parsedMonths > 12) {
             sender.sendMessage(color(messages.invalidMonths()));
             return;
         }
+        int months = parsedMonths;
 
-        String playerUuid = target.getUniqueId().toString();
-        String playerName = target.getName() != null ? target.getName() : "Unknown";
-        long now = System.currentTimeMillis();
+        // Поиск по нику офлайн-игрока может сходить в сеть, поэтому и он вне тика
+        String requestedName = args[1];
+        plugin.getDatabase().getAsync().supplyAsync(() -> findTarget(requestedName))
+            .thenCompose(target -> {
+                String playerName = target.getName() != null ? target.getName() : "Unknown";
+                return plugin.getDatabase().getSubscriptionsRepository()
+                    .grant(target.getUniqueId().toString(), playerName, months, System.currentTimeMillis())
+                    .thenAccept(result -> {
+                        // Синхронизируем игрока (обновляет кэш и группу)
+                        plugin.getSyncManager().syncPlayer(target.getUniqueId());
 
-        // Ищем существующую подписку
-        plugin.getDatabase().getSubscriptionsRepository().findByUserUuid(playerUuid)
-            .thenAccept(existingSubOpt -> {
-                Calendar cal = Calendar.getInstance();
-                cal.setTimeInMillis(now);
-
-                if (existingSubOpt.isPresent()) {
-                    // Продлеваем существующую подписку
-                    Subscription existing = existingSubOpt.get();
-                    Timestamp currentExpiresAt = existing.getExpiresAt();
-
-                    // Если дата окончания в будущем, добавляем к ней, иначе к текущему времени
-                    if (currentExpiresAt != null && currentExpiresAt.getTime() > now) {
-                        cal.setTimeInMillis(currentExpiresAt.getTime());
-                    }
-
-                    cal.add(Calendar.MONTH, months);
-                    Timestamp newExpiresAt = new Timestamp(cal.getTimeInMillis());
-
-                    plugin.getDatabase().getSubscriptionsRepository()
-                        .updateExpiresAt(existing.getId(), newExpiresAt)
-                        .thenAccept(success -> {
-                            if (success) {
-                                // Синхронизируем игрока (обновляет кэш и группу)
-                                plugin.getSyncManager().syncPlayer(target.getUniqueId());
-
-                                sender.sendMessage(color(messages.grantExtended()
-                                    .replace("{player}", playerName)
-                                    .replace("{months}", String.valueOf(months))
-                                    .replace("{expires}", dateFormat.format(newExpiresAt))));
-                            } else {
-                                sender.sendMessage(color(messages.grantError()));
-                            }
-                        });
-                } else {
-                    // Создаем новую подписку
-                    cal.add(Calendar.MONTH, months);
-                    Timestamp expiresAt = new Timestamp(cal.getTimeInMillis());
-
-                    plugin.getDatabase().getSubscriptionsRepository()
-                        .createManualSubscription(playerUuid, playerName, expiresAt)
-                        .thenAccept(success -> {
-                            if (success) {
-                                // Синхронизируем игрока (обновляет кэш и группу)
-                                plugin.getSyncManager().syncPlayer(target.getUniqueId());
-
-                                sender.sendMessage(color(messages.grantSuccess()
-                                    .replace("{player}", playerName)
-                                    .replace("{months}", String.valueOf(months))
-                                    .replace("{expires}", dateFormat.format(expiresAt))));
-                            } else {
-                                sender.sendMessage(color(messages.grantError()));
-                            }
-                        });
-                }
+                        String template = result.extended() ? messages.grantExtended() : messages.grantSuccess();
+                        sender.sendMessage(color(template
+                            .replace("{player}", playerName)
+                            .replace("{months}", String.valueOf(months))
+                            .replace("{expires}", DATE_FORMAT.format(result.expiresAt().toInstant()))));
+                    });
             })
             .exceptionally(ex -> {
-                plugin.getLogger().severe("Ошибка при поиске подписки: " + ex.getMessage());
+                plugin.getLogger().log(Level.SEVERE, "Ошибка при выдаче подписки " + requestedName, ex);
                 sender.sendMessage(color(messages.grantError()));
                 return null;
             });
+    }
+
+    private OfflinePlayer findTarget(String name) {
+        OfflinePlayer online = Bukkit.getPlayerExact(name);
+        return online != null ? online : Bukkit.getOfflinePlayer(name);
     }
 
     @Override

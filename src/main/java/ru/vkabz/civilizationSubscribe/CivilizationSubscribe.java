@@ -12,9 +12,11 @@ import ru.vkabz.civilizationSubscribe.database.Database;
 import ru.vkabz.civilizationSubscribe.listener.SlotReservationListener;
 import ru.vkabz.civilizationSubscribe.manager.ConfigManager;
 import ru.vkabz.civilizationSubscribe.manager.DebugManager;
+import ru.vkabz.civilizationSubscribe.manager.PendingRewards;
 import ru.vkabz.civilizationSubscribe.manager.SubscriptionCacheManager;
 import ru.vkabz.civilizationSubscribe.manager.SubscriptionSyncManager;
 import ru.vkabz.civilizationSubscribe.placeholder.SubscriptionPlaceholders;
+import ru.vkabz.civilizationSubscribe.util.Sched;
 
 import java.util.logging.Level;
 
@@ -32,6 +34,8 @@ public final class CivilizationSubscribe extends JavaPlugin {
     private SubscriptionCacheManager cacheManager;
     @Getter
     private SubscriptionSyncManager syncManager;
+    @Getter
+    private final PendingRewards pendingRewards = new PendingRewards();
 
     @Override
     public void onEnable() {
@@ -107,12 +111,28 @@ public final class CivilizationSubscribe extends JavaPlugin {
         return configManager.getConfig();
     }
 
+    /** Награды, отмеченные в БД, но не выданные до выключения: игрок сможет забрать их снова. */
+    private void revertUndelivered() {
+        for (Runnable revert : pendingRewards.drain()) {
+            try {
+                revert.run();
+            } catch (RuntimeException e) {
+                getLogger().log(Level.SEVERE, "Не удалось вернуть невыданную награду", e);
+            }
+        }
+    }
+
     @Override
     public void onDisable() {
         if (syncManager != null) {
             syncManager.stopAutoSync();
         }
+        Sched.cancelAll(this);
         if (database != null) {
+            if (!database.getAsync().close()) {
+                getLogger().warning("Не все операции с БД завершились за 10 секунд");
+            }
+            revertUndelivered();
             database.disconnect();
         }
         getLogger().info("CivilizationSubscribe отключен");
